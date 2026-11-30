@@ -11,12 +11,15 @@ Stages (MODE, comma-separated; default all four, each resumable and skipped when
            post-processing, scored the same way; frozen gate -> gate.json
   confirm  24 fresh prompts (prompts53), only if the gate passes (FORCE_CONFIRM=1 overrides and is recorded):
            learned (tfg), matched random 777, explicit-target guidance (F3 configuration), post-processing
+SELF=1 (self-contained mode, selfdata53.py) first rebuilds every input instead of reading the previous user's outputs:
+  data -> direction -> scenes -> thresholds, then the four stages above; outputs go to outputs/steer53_self/, and the
+  test stage runs explicit-target guidance itself (arm 'explicit') instead of scoring F2's stored images.
 Scoring everywhere: steer51/pres52.Pres with the frozen G1 thresholds (outputs/steer51/d/pres/pres.json):
 success = |r - 3| <= 1.33 and subject preserved (interior DINO, HF both sides, SSIM) and background structure kept.
 
 usage (from this repo, on a DSMLP GPU pod):
   CAPSTONE=$HOME/DSC180-Capstone python narfm53/steer53.py          # see run53.sh
-env: CAPSTONE (q2-steer50 checkout with its outputs/), MODE, LAYER (default enc), FORCE_CONFIRM, OUT53
+env: CAPSTONE (q2-steer50 checkout), SELF, MODE, LAYER (default enc), FORCE_CONFIRM, OUT53
 """
 import json
 import os
@@ -33,20 +36,26 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(CAP / "steering" / "steer51"))
 import core53 as K      # noqa: E402
 import prompts53       # noqa: E402
+import selfdata53 as SD53  # noqa: E402
 import target51 as T   # noqa: E402  (imports eval51 -> night50 -> pareto48 modules)
 import pres52 as Pm    # noqa: E402
 import prompts51       # noqa: E402
 import prompts48       # noqa: E402  (on sys.path via night50)
+import narfm48         # noqa: E402
 import numpy as np     # noqa: E402
 import torch           # noqa: E402
 from PIL import Image  # noqa: E402
 
 E, N, C = T.E, T.N, T.C
 Mx = N.Mx
-OUT = Path(os.environ.get("OUT53", N.P48L.parent / "steer53"))
-N.OUT = OUT                                        # night50.Ledger writes outputs/steer53/ledger.json
-N.CAP, N.CAP_TOTAL, N.RESERVE = dict(smoke=0.2, select=1.2, test=1.2, confirm=1.5), 4.1, 0.0
-MODES = os.environ.get("MODE", "smoke,select,test,confirm").split(",")
+SELF = os.environ.get("SELF", "0") == "1"
+OUT = Path(os.environ.get("OUT53", N.P48L.parent / ("steer53_self" if SELF else "steer53")))
+DATA = OUT / "data"                                # self-contained inputs (SELF=1 only)
+N.OUT = OUT                                        # night50.Ledger writes <OUT>/ledger.json
+N.CAP = dict(smoke=0.2, select=1.2, test=1.2, confirm=1.5, data=1.5, direction=0.8, scenes=0.8, thresholds=0.3)
+N.CAP_TOTAL, N.RESERVE = (7.5 if SELF else 4.1), 0.0
+MODES = os.environ.get("MODE", ("data,direction,scenes,thresholds," if SELF else "")
+                       + "smoke,select,test,confirm").split(",")
 LAYER = os.environ.get("LAYER", "enc")
 FORCE = os.environ.get("FORCE_CONFIRM", "0") == "1"
 DEV = "cuda"
@@ -77,6 +86,44 @@ def load_png(p):
     return np.asarray(Image.open(p).convert("RGB")).astype(np.float64)
 
 
+# ---------------------------------------------------------------- where inputs come from
+def split_dir(split):
+    """Scenes of a split: the previous user's steer51 data (normal mode) or DATA (SELF=1)."""
+    if SELF:
+        return DATA / split
+    return E.D if split == "train" else E.D / split
+
+
+def thresholds_path():
+    return (DATA if SELF else E.D) / "pres" / "pres.json"
+
+
+def direction_path():
+    if SELF:
+        return DATA / "direction" / "enc_direction.pt"
+    if LAYER == "enc":
+        return N.P48L.parent / "steer50" / "enc_direction.pt"
+    return N.P48L / "narfm" / "directions.pt"
+
+
+def manifest(split):
+    return jread(split_dir(split) / "manifest.json")["scenes"]
+
+
+def scenes(split):
+    """(eligible ids, excluded ids, manifest), with the study-3 eligibility rule."""
+    man = manifest(split)
+    ok = sorted(c for c, v in man.items() if v["subj_area"] >= 0.005 and v["bg_area"] >= 0.02)
+    return ok, sorted(set(man) - set(ok)), man
+
+
+def load_scene(split, cid):
+    d = split_dir(split) / "scenes" / cid
+    R = Mx.load_regions(d / "regions.npz")
+    al = torch.from_numpy(Mx.feather(R["subject"])[..., 0]).float().to(DEV)
+    return d, R, al
+
+
 # ---------------------------------------------------------------- context
 class Ctx:
     def __init__(self):
@@ -84,18 +131,31 @@ class Ctx:
         self.sd, self.M = self.rn.sd, self.rn.M
         self.A = E.Asc(self.sd, self.M)
         self.P = Pm.Pres(self.A, self.M)
-        self.th = jread(E.D / "pres" / "pres.json")["thresholds"]
-        if LAYER == "enc":
-            d = torch.load(N.P48L.parent / "steer50" / "enc_direction.pt", map_location="cpu")
-        else:
-            d = torch.load(N.P48L / "narfm" / "directions.pt", map_location="cpu")[LAYER]
+        self.Mx = Mx
         assert LAYER in C.LAYERS, (LAYER, list(C.LAYERS))
-        self.d_learned = K.unit(d).to(DEV)
-        self.d_rand = {s: C.seeded_random_direction(self.d_learned.numel(), s).to(DEV) for s in K.RAND_SEEDS}
+        assert not SELF or LAYER == "enc", "self-contained mode trains the encoder direction only (LAYER=enc)"
+        self._th = self._dl = None
+        self.d_rand = {}
+
+    @property
+    def th(self):
+        if self._th is None:
+            self._th = jread(thresholds_path())["thresholds"]
+        return self._th
+
+    @property
+    def d_learned(self):
+        if self._dl is None:
+            d = torch.load(direction_path(), map_location="cpu")
+            d = d[LAYER] if isinstance(d, dict) else d
+            self._dl = K.unit(d).to(DEV)
+            self.d_rand = {s: C.seeded_random_direction(self._dl.numel(), s).to(DEV) for s in K.RAND_SEEDS}
+        return self._dl
 
     def run(self, prompt, seed, arm, al):
         m_bg = K.bg_mask64(al) if arm.mask == "bg" else None
-        return K.sample(self.sd, prompt, seed, arm, layer=LAYER, d_learned=self.d_learned,
+        dl = self.d_learned if arm.active else None
+        return K.sample(self.sd, prompt, seed, arm, layer=LAYER, d_learned=dl,
                         d_random=self.d_rand.get(arm.seed), m_bg=m_bg, cfg=C.CFG)
 
     def score(self, y, x, R, al):
@@ -136,12 +196,6 @@ class Store:
         return self.d["cases"]
 
 
-def steer51_scenes(split):
-    cids, bad = E.scenes(split)
-    man = jread(E.D / split / "manifest.json")["scenes"]
-    return cids, bad, man
-
-
 # ---------------------------------------------------------------- smoke
 def state_at(sd, prompt, seed, kstop):
     """Unedited sampler state just before the update at step kstop: (zf, e, x0, t)."""
@@ -163,14 +217,12 @@ def state_at(sd, prompt, seed, kstop):
 @torch.no_grad()
 def smoke(X, L):
     sd = X.sd
-    man = jread(E.D / "manifest.json")["scenes"]
+    man = manifest("train")
     cid = sorted(man)[0]
     m = man[cid]
-    d = E.D / "scenes" / cid
+    d, R, al = load_scene("train", cid)
     y = load_png(d / "final.png")
-    R = Mx.load_regions(d / "regions.npz")
-    al = torch.from_numpy(Mx.feather(R["subject"])[..., 0]).float().to(DEV)
-    res = dict(case=cid, layer=LAYER, checks={})
+    res = dict(case=cid, layer=LAYER, self_contained=SELF, checks={})
     ok = True
     t0 = time.time()
     x, _ = X.run(m["prompt"], m["seed"], K.Arm("none"), al)
@@ -245,12 +297,12 @@ def run_scene_arms(X, L, stage, store, split, cid, prompt, seed, y, R, al, arms,
 
 
 def do_select(X, L):
-    cids, bad, man = steer51_scenes("select")
+    cids, bad, man = scenes("select")
     store = Store(OUT / "select" / "cases.json", dict(split="select", scenes=cids, excluded=bad, layer=LAYER,
                                                        window=K.WINDOW, w=K.W_FEAT, s_grid=K.S_GRID))
     arms = select_arms()
     for i, cid in enumerate(cids):
-        d, R, al, _ = E.load_scene("select", cid)
+        d, R, al = load_scene("select", cid)
         y = load_png(d / "final.png")
         if not run_scene_arms(X, L, "select", store, "select", cid, man[cid]["prompt"], man[cid]["seed"], y, R, al,
                               arms, OUT / "select" / cid):
@@ -288,12 +340,12 @@ def paired(cs, a, b):
 def do_test(X, L):
     sel = jread(OUT / "select" / "selection.json")["selected"]
     mask, s = sel["mask"], sel["s"]
-    cids, bad, man = steer51_scenes("test")
+    cids, bad, man = scenes("test")
     store = Store(OUT / "test" / "cases.json", dict(split="test", scenes=cids, excluded=bad, layer=LAYER,
                                                      selected=sel))
     arms = test_arms(mask, s)
     for i, cid in enumerate(cids):
-        d, R, al, _ = E.load_scene("test", cid)
+        d, R, al = load_scene("test", cid)
         y = load_png(d / "final.png")
         od = OUT / "test" / cid
         if not run_scene_arms(X, L, "test", store, "test", cid, man[cid]["prompt"], man[cid]["seed"], y, R, al,
@@ -304,17 +356,31 @@ def do_test(X, L):
             tgt = T.target_of(np.ascontiguousarray(y.astype(np.uint8)), al).permute(1, 2, 0).cpu().numpy()
             save(tgt, od / "post.png")
             store.add(dict(split="test", case=cid, arm="post", **X.score(y, tgt.astype(np.float64), R, al)))
-        f2 = E.D / "target_tfg" / "test" / cid / "g3_final.png"
-        if f2.exists() and not store.has(cid, "explicit_f2"):
-            store.add(dict(split="test", case=cid, arm="explicit_f2", source=str(f2),
-                           **X.score(y, load_png(f2), R, al)))
+        if SELF:                                    # no stored F2 images: run explicit-target guidance (F3 config)
+            if not store.has(cid, "explicit"):
+                if L.left("test") <= 0:
+                    log("test budget reached; stopping")
+                    return None
+                t0 = time.time()
+                tgt = T.target_of(np.ascontiguousarray(y.astype(np.uint8)), al)
+                g, _ = T.sample(X.sd, X.A, man[cid]["prompt"], man[cid]["seed"], (tgt / 255)[None], T.ARMS["g3"])
+                g = g.astype(np.float64)
+                save(g, od / "explicit.png")
+                store.add(dict(split="test", case=cid, arm="explicit", **X.score(y, g, R, al),
+                               seconds=time.time() - t0))
+                L.tick()
+        else:
+            f2 = E.D / "target_tfg" / "test" / cid / "g3_final.png"
+            if f2.exists() and not store.has(cid, "explicit_f2"):
+                store.add(dict(split="test", case=cid, arm="explicit_f2", source=str(f2),
+                               **X.score(y, load_png(f2), R, al)))
         log(f"test {i + 1}/{len(cids)} {cid} done ({L.total():.2f} GPU-h)")
     cs = store.cases()
-    names = [a.name for a in arms] + ["post", "explicit_f2"]
+    ex = "explicit" if SELF else "explicit_f2"
+    names = [a.name for a in arms] + ["post", ex]
     summ = {a: K.summarize(cs, a) for a in names if any(c["arm"] == a for c in cs)}
     pairs = [paired(cs, "learned", f"random{sd}") for sd in K.RAND_SEEDS]
-    pairs += [paired(cs, "learned", "learned_recompute"), paired(cs, "learned", "explicit_f2"),
-              paired(cs, "learned", "post")]
+    pairs += [paired(cs, "learned", "learned_recompute"), paired(cs, "learned", ex), paired(cs, "learned", "post")]
     gate = K.confirm_gate(summ, len(cids))
     jwrite(OUT / "test" / "summary.json", dict(selected=sel, summary=summ, paired=pairs))
     jwrite(OUT / "test" / "gate.json", gate)
@@ -392,11 +458,40 @@ def do_confirm(X, L):
     log(f"confirm done: {elig} eligible scenes")
 
 
+def self_inputs(X, L):
+    """SELF=1: rebuild the inputs (selfdata53). Returns False to stop (budget or a failed gate)."""
+    if "direction" in MODES:
+        L.stage = "direction"
+        r = SD53.train_direction(X.sd, C, N, narfm48, DATA, log)
+        L.tick()
+        if not r["ok"]:
+            log("STOP: the retrained direction fails the round-50 recognition gate (see data/direction/direction.json)")
+            return False
+    if "scenes" in MODES:
+        L.stage = "scenes"
+        for split, stop in (("train", SD53.N_CALIB), ("select", None), ("test", None)):
+            if SD53.gen_scenes(X, Mx, DATA, split, sorted(prompts51.cases(split)), L, "scenes", log,
+                               stop_after_eligible=stop) is None:
+                return False
+    if "thresholds" in MODES:
+        L.stage = "thresholds"
+        if SD53.thresholds(X, Pm, DATA, L, "thresholds", log) is None:
+            return False
+    return True
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     L = N.Ledger()
+    if SELF and "data" in MODES:                   # before any model is loaded (data48 loads its own depth model)
+        L.stage = "data"
+        SD53.build_camedit(DATA, log)
+        L.tick()
+        torch.cuda.empty_cache()
     X = Ctx()
-    log(f"capstone {CAP}; outputs {OUT}; layer {LAYER}; modes {MODES}")
+    log(f"capstone {CAP}; outputs {OUT}; layer {LAYER}; self-contained {SELF}; modes {MODES}")
+    if SELF and not self_inputs(X, L):
+        return
     if "smoke" in MODES and not (OUT / "smoke.json").exists():
         L.stage = "smoke"
         smoke(X, L)

@@ -120,6 +120,22 @@ def main(out, rep):
     out, rep = Path(out), Path(rep)
     rep.mkdir(parents=True, exist_ok=True)
     L = ["# Round 53 report: NA-RFM with TFG's update form", ""]
+    dj = jread(out / "data" / "direction" / "direction.json")
+    pj = jread(out / "data" / "pres" / "pres.json")
+    if dj or pj:
+        L += ["## Self-contained inputs (rebuilt in this run)", ""]
+        if dj:
+            L.append(f"- encoder direction retrained on CamEdit pairs {dj['n']}: val AUC {dj['upstream_val_auc']:.3f}, "
+                     f"test AUC {dj['test_auc_raw']:.3f}, paired accuracy {dj['test_pacc']:.3f} "
+                     f"({'passes' if dj['ok'] else 'FAILS'} the round-50 gate)")
+        if pj and "thresholds" in pj:
+            th = pj["thresholds"]
+            L.append("- preservation thresholds (round 51 G1 rule, recomputed): " + ", ".join(
+                f"{k} ≥ {v['lo']:.3f}" + (f" and ≤ {v['hi']:.3f}" if "hi" in v else "") for k, v in th.items()))
+            sp = pj.get("sanity_P1_detected")
+            if sp:
+                L.append(f"- sanity: subject softening detected in {sp['detected']}/{sp['n']} cases")
+        L.append("")
     sm = jread(out / "smoke.json") or jread(out / "smoke_failed.json")
     if sm:
         L += ["## Smoke checks", "", f"- passed: **{sm['ok']}**; reference reproduced (mean |Δ|): "
@@ -145,11 +161,12 @@ def main(out, rep):
     if tc:
         cs = tc["cases"]
         arms = ["none", "learned"] + [f"random{s}" for s in K.RAND_SEEDS] + ["learned_recompute", "explicit_f2",
-                                                                           "post"]
+                                                                           "explicit", "post"]
         L += ["## Test split (selected configuration; scenes reused from round 51)", ""]
         L += arm_table(cs, arms, f"{len(tc['scenes'])} eligible scenes")
         pairs = [paired(cs, "learned", f"random{s}") for s in K.RAND_SEEDS]
-        pairs += [paired(cs, "learned", b) for b in ("learned_recompute", "explicit_f2", "post")]
+        pairs += [paired(cs, "learned", b) for b in ("learned_recompute", "explicit_f2", "explicit", "post")]
+        pairs = [p for p in pairs if p["n"] > 0]
         L += ["### Paired comparisons (success)", ""] + pair_table(pairs)
         g = jread(out / "test" / "gate.json")
         if g:
@@ -180,7 +197,8 @@ def main(out, rep):
           "difference means blur specificity, not edit size.",
           "- `learned` vs `learned_recompute`: the same edit carried with the old update; the difference is the effect "
           "of the update form.",
-          "- `explicit_f2` / `explicit` and `post` are the explicit-target guidance and post-processing references.", ""]
+          "- `explicit_f2` (round 51's stored F2 images) / `explicit` (run here, F3 configuration) and `post` are the "
+          "explicit-target guidance and post-processing references.", ""]
     (rep / "report.md").write_text("\n".join(L))
     print(f"wrote {rep / 'report.md'}")
 

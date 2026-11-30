@@ -287,3 +287,106 @@ def test_report_runs_on_synthetic_outputs(tmp_path):
     assert "Select split" in txt and "Test split" in txt and "Not run" in txt
     assert (tmp_path / "report" / "fig_select.png").exists() and (tmp_path / "report" / "fig_test.png").exists()
     assert math.isfinite(0.0)
+
+
+# ---------------------------------------------------------------- self-contained mode (selfdata53) with fakes
+import selfdata53 as SD53  # noqa: E402
+
+
+class FakeLedger:
+    def __init__(self, budget=1e9):
+        self.budget = budget
+
+    def left(self, stage):
+        return self.budget
+
+    def tick(self):
+        self.budget -= 1
+
+
+def test_gen_scenes_stops_after_n_eligible_and_resumes(tmp_path):
+    sizes = {"t01a": 0.1, "t01b": 0.001, "t02a": 0.2, "t02b": 0.3, "t03a": 0.4}        # t01b ineligible
+
+    class FakeMx:
+        @staticmethod
+        def regions(M, img, noun):
+            return dict(subj_area=sizes[noun], bg_area=0.5, tiles=[1, 2, 3])
+
+        @staticmethod
+        def arr(a):
+            return a
+
+        @staticmethod
+        def save_regions(p, R):
+            Path(p).write_text(json.dumps(R))
+
+    class FakeX:
+        M = None
+        calls = 0
+
+        def run(self, prompt, seed, arm, al):
+            FakeX.calls += 1
+            assert arm.kind == "none"
+            return np.zeros((8, 8, 3), np.uint8), {}
+
+    cases = [(c, "p", c, i) for i, c in enumerate(sorted(sizes))]
+    man = SD53.gen_scenes(FakeX(), FakeMx, tmp_path, "train", cases, FakeLedger(), "scenes", print,
+                          stop_after_eligible=3)
+    assert sorted(man["scenes"]) == ["t01a", "t01b", "t02a", "t02b"]                    # stops once 3 are eligible
+    assert sum(v["eligible"] for v in man["scenes"].values()) == 3
+    n = FakeX.calls
+    SD53.gen_scenes(FakeX(), FakeMx, tmp_path, "train", cases, FakeLedger(), "scenes", print, stop_after_eligible=3)
+    assert FakeX.calls == n                                                             # resumed: nothing regenerated
+    assert SD53.gen_scenes(FakeX(), FakeMx, tmp_path, "select", cases, FakeLedger(0), "scenes", print) is None
+
+
+def test_thresholds_follow_pres52_rule(tmp_path, monkeypatch):
+    from PIL import Image
+    rng = np.random.default_rng(1)
+    man = {}
+    for i in range(40):                       # 35 eligible (every 7th excluded) -> calibration uses the first 31
+        cid = f"t{i:02d}a"
+        d = tmp_path / "train" / "scenes" / cid
+        d.mkdir(parents=True)
+        Image.fromarray(np.zeros((16, 16, 3), np.uint8)).save(d / "final.png")
+        man[cid] = dict(eligible=(i % 7 != 3))
+    (tmp_path / "train" / "manifest.json").write_text(json.dumps(dict(scenes=man)))
+    scores = {}
+
+    class FakeP:
+        def score(self, y, x, R, al):
+            v = dict(int_dino=float(rng.uniform(0.8, 1)), int_hf=float(rng.normal(0, 0.05)),
+                     int_ssim=float(rng.uniform(0.7, 1)), bg_struct=float(rng.uniform(0.8, 1)))
+            scores.setdefault("all", []).append(v)
+            return v
+
+    class FakeMx:
+        @staticmethod
+        def load_regions(p):
+            s = np.zeros((16, 16), bool)
+            s[4:12, 4:12] = True
+            return dict(subject=s)
+
+        @staticmethod
+        def feather(s):
+            return s.astype(np.float32)[..., None]
+
+    class FakeX:
+        P, A, Mx = FakeP(), None, FakeMx
+
+    class FakePm:
+        post = staticmethod(lambda P, y, al, r: y + r)
+        jpeg = staticmethod(lambda a: a)
+        vae_rt = staticmethod(lambda A, a: a)
+
+    monkeypatch.setattr(torch.Tensor, "cuda", lambda self: self)
+    th = SD53.thresholds(FakeX(), FakePm, tmp_path, FakeLedger(), "thresholds", print)
+    res = json.loads((tmp_path / "pres" / "pres.json").read_text())
+    elig = sorted(c for c, v in man.items() if v["eligible"])
+    assert res["calib"] == elig[:31]
+    cal = [c for c in res["cases"] if c["kind"][0] == "N"]
+    assert len(cal) == 31 * 7 and len([c for c in res["cases"] if c["kind"].startswith("P1")]) == 62
+    for m in ("int_dino", "int_hf", "int_ssim", "bg_struct"):
+        assert th[m]["lo"] == pytest.approx(np.percentile([c[m] for c in cal], 1))
+    assert th["int_hf"]["hi"] == pytest.approx(np.percentile([c["int_hf"] for c in cal], 99))
+    assert SD53.thresholds(FakeX(), FakePm, tmp_path, FakeLedger(), "thresholds", print) == th   # frozen once written

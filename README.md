@@ -17,9 +17,16 @@ Both outcomes are informative:
 - **It still doesn't.** "Recognising blur ≠ producing it" holds even when the edit is carried forward in full. That
   is a stronger negative result than the report has now.
 
-This repo holds only the new code. It imports the measurement, scoring and scene data from the capstone repo
+This repo holds only the new code. It imports the measurement and scoring code from the capstone repo
 ([evelynzhang5/DSC180-Capstone](https://github.com/evelynzhang5/DSC180-Capstone), branch `q2-steer50`), so every
 number is comparable with rounds 48–51.
+
+**Two ways to run it:**
+
+- **Normal mode** reads the previous rounds' outputs (scenes, direction, thresholds) from the previous user's DSMLP
+  folder.
+- **Self-contained mode (`SELF=1`)** rebuilds all of those inputs itself, with the same code, prompts, seeds and
+  rules. Use it if you can't get the previous outputs. See "Self-contained mode" below.
 
 ---
 
@@ -82,7 +89,7 @@ alignment, and refocusing.
 
 ---
 
-## Before you run
+## Before you run (normal mode only; for self-contained mode skip to "Self-contained mode")
 
 You need the **capstone repo on branch `q2-steer50` together with its `outputs/`**. Those outputs are not in git; they
 live in the previous user's DSMLP home. The launcher checks for these paths and stops with a list if any are missing:
@@ -105,7 +112,41 @@ mkdir -p ~/DSC180-Capstone/outputs
 cp -r $OLD/pareto48L $OLD/steer50 $OLD/steer51 ~/DSC180-Capstone/outputs/
 ```
 
-If you can't get them, regenerate them by rerunning rounds 49–51 (see the capstone README). That takes many GPU-hours.
+If you can't get them, use **self-contained mode** instead.
+
+---
+
+## Self-contained mode (`SELF=1`)
+
+This mode needs only the capstone **code** (branch `q2-steer50`) and internet access from the pod. It rebuilds every
+input in four extra stages before smoke, using the code paths and rules of rounds 48–51 (`narfm53/selfdata53.py`):
+
+| stage | what it rebuilds | how (unchanged rule from) | cap |
+|---|---|---|---|
+| data | CamEdit50K focal-shard sharp/blurred pairs (~321 pairs, split by scene) | round 48 `data48.build`: downloads ~4 GB once and deletes it after extracting | 1.5 GPU-h |
+| direction | the NA-RFM encoder direction | round 50 `collect_enc` + `fit_dir` (DualRFM). **Gate:** test AUC ≥ 0.75 and paired accuracy ≥ 0.70, otherwise it stops | 0.8 GPU-h |
+| scenes | unsteered references + frozen masks/tiles for prompts51 train (until 31 eligible), select and test | round 51 sampler arithmetic + round 48 region pipeline, same prompts and seeds | 0.8 GPU-h |
+| thresholds | "subject preserved" / "background kept" thresholds | round 51 G1 rule: 1st/99th percentiles of the should-pass cases on the first 31 eligible train scenes. Also reports a softening-detection sanity check | 0.3 GPU-h |
+
+After that, smoke → select → test → confirm run exactly as in normal mode. In the test stage it runs explicit-target
+guidance itself (arm `explicit`), because round 51's stored F2 images aren't available.
+
+All outputs go to `$CAPSTONE/outputs/steer53_self/`; the rebuilt inputs are in `data/`. The total cap is 7.5 GPU-h.
+
+**How it relates to the report.** Sampling is deterministic, so the rebuilt scenes should be the same images round 51
+used. The direction and thresholds are retrained with the same rules, but they won't be bit-identical to round
+50/51's. Compare against your report's numbers as a **replication**, not the identical baseline. The report's first
+section prints the rebuilt direction's AUC and the recomputed thresholds next to the results.
+
+**Disk.** The CamEdit download needs about 4 GB free during the data stage, and less afterwards. Run from the course
+workspace (normal pods with `-W`), not the 10 GB home folder.
+
+**Commands** (same as below, with `SELF=1` added):
+
+```bash
+SELF=1 SMOKE=1 bash ~/zhw/run53.sh        # rebuilds inputs, then the smoke checks (~1-3 GPU-h; resumable)
+SELF=1 bash ~/zhw/run53.sh                # everything
+```
 
 ---
 
@@ -122,7 +163,7 @@ git -C DSC180-Capstone checkout q2-steer50
 #   rsync -az -e "ssh -i ~/.ssh/id_ed25519_dsmlp" zhw/ $USER@dsmlp-login.ucsd.edu:~/zhw/
 ```
 
-Then copy the outputs (above). Run `bash ~/zhw/run53.sh` only inside a pod.
+Then copy the outputs (above), or plan to use `SELF=1`. Run `bash ~/zhw/run53.sh` only inside a pod.
 
 ### 2. Smoke test in an interactive pod (about 5–10 min)
 
@@ -211,7 +252,7 @@ both the scores and your visual labels, as round 51 did.
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q tests                                        # 16 tests
+python -m pytest -q tests                                        # 18 tests
 CAPSTONE=/path/to/q2-steer50/checkout python -m pytest -q tests  # + checks fresh prompts against every earlier list
 ```
 
@@ -232,6 +273,7 @@ The tests use a fake SD with a real DDIM schedule. They check that:
 |---|---|
 | `narfm53/core53.py` | sampler, activation edit, both update forms, matched random, decision rules (no capstone imports, unit-tested) |
 | `narfm53/steer53.py` | GPU driver: stages, scoring, ledger, resumable stores |
+| `narfm53/selfdata53.py` | self-contained mode: CamEdit pairs, direction, scenes, thresholds |
 | `narfm53/prompts53.py` | 24 fresh confirmation prompts + overlap check |
 | `narfm53/report53.py` | CPU report: tables, paired tests, figures |
 | `run53.sh` | pod launcher with prerequisite checks |
