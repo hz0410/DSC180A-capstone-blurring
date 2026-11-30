@@ -1,0 +1,5 @@
+# Laptop / CPU only: unit tests and the report. The GPU run uses the capstone's steering/sd_dof/requirements.txt.
+numpy
+torch
+matplotlib
+pytest
