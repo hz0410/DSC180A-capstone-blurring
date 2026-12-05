@@ -1,0 +1,125 @@
+{
+ "split": "select",
+ "scenes": {
+  "s01": {
+   "prompt": "a panda eating bamboo, a bamboo grove behind it, highly detailed background",
+   "noun": "panda",
+   "seed": 401,
+   "subj_area": 0.3851776123046875,
+   "bg_area": 0.3114891052246094,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.23757219314575
+  },
+  "s02": {
+   "prompt": "a crab on wet rocks, a tide pool coastline behind it, highly detailed background",
+   "noun": "crab",
+   "seed": 402,
+   "subj_area": 0.03728485107421875,
+   "bg_area": 0.6173744201660156,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.18804478645325
+  },
+  "s03": {
+   "prompt": "a butterfly on a stem, a lavender farm in purple rows behind it, highly detailed background",
+   "noun": "butterfly",
+   "seed": 403,
+   "subj_area": 0.0773773193359375,
+   "bg_area": 0.4221343994140625,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.19812941551208
+  },
+  "s04": {
+   "prompt": "an elephant by a waterhole, an acacia savanna behind it, highly detailed background",
+   "noun": "elephant",
+   "seed": 404,
+   "subj_area": 0.071075439453125,
+   "bg_area": 0.470062255859375,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.20966053009033
+  },
+  "s05": {
+   "prompt": "a robot toy on a carpet, a toy store with packed aisles behind it, highly detailed background",
+   "noun": "robot",
+   "seed": 405,
+   "subj_area": 0.08696746826171875,
+   "bg_area": 0.7599372863769531,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.24094152450562
+  },
+  "s06": {
+   "prompt": "a pumpkin on hay, a harvest festival with stalls behind it, highly detailed background",
+   "noun": "pumpkin",
+   "seed": 406,
+   "subj_area": 0.16095352172851562,
+   "bg_area": 0.6203117370605469,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.21709537506104
+  },
+  "s07": {
+   "prompt": "a basketball on a court, an indoor arena with scoreboards behind it, highly detailed background",
+   "noun": "basketball",
+   "seed": 407,
+   "subj_area": 0.17847824096679688,
+   "bg_area": 0.6140174865722656,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 75.42703890800476
+  },
+  "s08": {
+   "prompt": "a telescope on a tripod, an observatory dome interior behind it, highly detailed background",
+   "noun": "telescope",
+   "seed": 408,
+   "subj_area": 0.22872161865234375,
+   "bg_area": 0.5613746643066406,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 75.09206509590149
+  },
+  "s09": {
+   "prompt": "a nurse in scrubs, a hospital corridor with gurneys behind them, highly detailed background",
+   "noun": "nurse",
+   "seed": 409,
+   "subj_area": 0.3776702880859375,
+   "bg_area": 0.527587890625,
+   "n_tiles": 6,
+   "eligible": true,
+   "seconds": 75.21298265457153
+  },
+  "s10": {
+   "prompt": "a mail carrier with a satchel, a suburban cul-de-sac with mailboxes behind them, highly detailed background",
+   "noun": "mail carrier",
+   "seed": 410,
+   "subj_area": 0.18483734130859375,
+   "bg_area": 0.6333885192871094,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 75.20566034317017
+  },
+  "s11": {
+   "prompt": "a candle on a holder, a cathedral nave with stained glass behind it, highly detailed background",
+   "noun": "candle",
+   "seed": 411,
+   "subj_area": 0.0,
+   "bg_area": 0.5056953430175781,
+   "n_tiles": 8,
+   "eligible": false,
+   "seconds": 75.17703437805176
+  },
+  "s12": {
+   "prompt": "a bonsai in a pot, a zen rock garden with raked gravel behind it, highly detailed background",
+   "noun": "bonsai",
+   "seed": 412,
+   "subj_area": 0.17826461791992188,
+   "bg_area": 0.0,
+   "n_tiles": 0,
+   "eligible": false,
+   "seconds": 75.12668228149414
+  }
+ }
+}

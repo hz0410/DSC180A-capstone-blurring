@@ -1,0 +1,125 @@
+{
+ "split": "test",
+ "scenes": {
+  "x01": {
+   "prompt": "a koala on a branch, a eucalyptus woodland behind it, highly detailed background",
+   "noun": "koala",
+   "seed": 501,
+   "subj_area": 0.4256744384765625,
+   "bg_area": 0.184906005859375,
+   "n_tiles": 2,
+   "eligible": true,
+   "seconds": 75.14664220809937
+  },
+  "x02": {
+   "prompt": "a flamingo in shallow water, a salt lake with mineral crusts behind it, highly detailed background",
+   "noun": "flamingo",
+   "seed": 502,
+   "subj_area": 0.17974472045898438,
+   "bg_area": 0.7440185546875,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 75.15903973579407
+  },
+  "x03": {
+   "prompt": "a snail on a stone, a mossy ravine with ferns and a creek behind it, highly detailed background",
+   "noun": "snail",
+   "seed": 503,
+   "subj_area": 0.005397796630859375,
+   "bg_area": 0.3253135681152344,
+   "n_tiles": 4,
+   "eligible": true,
+   "seconds": 75.04912543296814
+  },
+  "x04": {
+   "prompt": "a meerkat standing on a mound, a dry scrubland with termite mounds behind it, highly detailed background",
+   "noun": "meerkat",
+   "seed": 504,
+   "subj_area": 0.18371963500976562,
+   "bg_area": 0.6168785095214844,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 75.10628914833069
+  },
+  "x05": {
+   "prompt": "a cupcake on a plate, a candy shop with jars of sweets behind it, highly detailed background",
+   "noun": "cupcake",
+   "seed": 505,
+   "subj_area": 0.062412261962890625,
+   "bg_area": 0.3832969665527344,
+   "n_tiles": 5,
+   "eligible": true,
+   "seconds": 75.10879302024841
+  },
+  "x06": {
+   "prompt": "a scooter parked on a sidewalk, a neon-lit night street with signs behind it, highly detailed background",
+   "noun": "scooter",
+   "seed": 506,
+   "subj_area": 0.0,
+   "bg_area": 0.4665985107421875,
+   "n_tiles": 8,
+   "eligible": false,
+   "seconds": 75.13066291809082
+  },
+  "x07": {
+   "prompt": "a snowman with a scarf, a frozen pond with ice skaters behind it, highly detailed background",
+   "noun": "snowman",
+   "seed": 507,
+   "subj_area": 0.3395195007324219,
+   "bg_area": 0.5821762084960938,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 75.14726257324219
+  },
+  "x08": {
+   "prompt": "a wine bottle on a barrel, a wine cellar with stacked barrels behind it, highly detailed background",
+   "noun": "wine bottle",
+   "seed": 508,
+   "subj_area": 0.0920562744140625,
+   "bg_area": 0.20884323120117188,
+   "n_tiles": 6,
+   "eligible": true,
+   "seconds": 75.11908388137817
+  },
+  "x09": {
+   "prompt": "a racing helmet on a bench, a race track paddock with pit garages behind it, highly detailed background",
+   "noun": "helmet",
+   "seed": 509,
+   "subj_area": 0.0980072021484375,
+   "bg_area": 0.7120933532714844,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 75.13161587715149
+  },
+  "x10": {
+   "prompt": "an astronaut in a white suit, a rocket launch pad with gantries behind them, highly detailed background",
+   "noun": "astronaut",
+   "seed": 510,
+   "subj_area": 0.03963470458984375,
+   "bg_area": 0.8233070373535156,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 75.09011769294739
+  },
+  "x11": {
+   "prompt": "a ballerina in a tutu, a rehearsal studio with mirrors and barres behind her, highly detailed background",
+   "noun": "ballerina",
+   "seed": 511,
+   "subj_area": 0.18811798095703125,
+   "bg_area": 0.20882034301757812,
+   "n_tiles": 3,
+   "eligible": true,
+   "seconds": 75.15999126434326
+  },
+  "x12": {
+   "prompt": "a fisherman holding a rod, a misty fjord with steep rock walls behind him, highly detailed background",
+   "noun": "fisherman",
+   "seed": 512,
+   "subj_area": 0.0068817138671875,
+   "bg_area": 0.4841346740722656,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 75.12078213691711
+  }
+ }
+}

@@ -42,6 +42,12 @@ python -m pip install --user -q -r "$CAPSTONE/steering/sd_dof/requirements.txt" 
 
 # ---- GPU stages, then the CPU report
 cd "$CAPSTONE"
-python "$REPO/narfm53/steer53.py" && stamp "driver finished" || { stamp "DRIVER FAILED (rerun resumes)"; exit 1; }
-python "$REPO/narfm53/report53.py" "$OUTDIR" && stamp "report: $OUTDIR/report/report.md"
-echo "##### ALL DONE"
+python "$REPO/narfm53/steer53.py"
+rc=$?
+python "$REPO/narfm53/report53.py" "$OUTDIR" && stamp "report (so far): $OUTDIR/report/report.md"
+case $rc in
+  0) echo "##### ALL DONE" ;;
+  3) stamp "STOPPED EARLY: a stage reached its GPU-hour cap. Relaunch the same command to continue."; exit 3 ;;
+  4) stamp "STOPPED: the retrained direction failed the recognition gate (data/direction/direction.json)"; exit 4 ;;
+  *) stamp "DRIVER FAILED (exit $rc); rerunning resumes. Send the traceback above."; exit 1 ;;
+esac

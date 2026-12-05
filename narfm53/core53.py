@@ -142,7 +142,7 @@ def wilson(k, n, z=1.96):
     den = 1 + z * z / n
     c = (p + z * z / (2 * n)) / den
     h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
-    return (max(0.0, c - h), min(1.0, c + h))
+    return (min(p, max(0.0, c - h)), max(p, min(1.0, c + h)))     # guard round-off at p = 0 or 1
 
 
 def mcnemar_exact(b, c):

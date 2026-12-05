@@ -81,8 +81,9 @@ the override is recorded and must be listed under Deviations.
 - learned (tfg) vs learned (recompute): what does the update form change?
 - learned vs explicit-target guidance and post-processing: how does it compare with the best known alternatives?
 
-**Budget.** The ledger is at `outputs/steer53/ledger.json`. Caps are smoke 0.2, select 1.2, test 1.2 and confirm
-1.5 GPU-h, for at most 4.1 GPU-h in total. Each stage stops at its cap and resumes on rerun.
+**Budget.** The ledger is at `outputs/steer53/ledger.json`. Caps are sized for a GTX 1080 Ti: smoke 0.3, select
+2.5, test 2.5 and confirm 3.0 GPU-h, for at most 8.3 GPU-h in total. Each stage stops at its cap and resumes on
+rerun. `CAP_SCALE` multiplies every cap; try `CAP_SCALE=0.5` on an A30.
 
 **Not tested here:** other layers (`LAYER=mid` works but is a separate run), other windows, combining with noise
 alignment, and refocusing.
@@ -123,15 +124,16 @@ input in four extra stages before smoke, using the code paths and rules of round
 
 | stage | what it rebuilds | how (unchanged rule from) | cap |
 |---|---|---|---|
-| data | CamEdit50K focal-shard sharp/blurred pairs (~321 pairs, split by scene) | round 48 `data48.build`: downloads ~4 GB once and deletes it after extracting | 1.5 GPU-h |
-| direction | the NA-RFM encoder direction | round 50 `collect_enc` + `fit_dir` (DualRFM). **Gate:** test AUC ≥ 0.75 and paired accuracy ≥ 0.70, otherwise it stops | 0.8 GPU-h |
-| scenes | unsteered references + frozen masks/tiles for prompts51 train (until 31 eligible), select and test | round 51 sampler arithmetic + round 48 region pipeline, same prompts and seeds | 0.8 GPU-h |
-| thresholds | "subject preserved" / "background kept" thresholds | round 51 G1 rule: 1st/99th percentiles of the should-pass cases on the first 31 eligible train scenes. Also reports a softening-detection sanity check | 0.3 GPU-h |
+| data | CamEdit50K focal-shard sharp/blurred pairs (~321 pairs, split by scene) | round 48 `data48.build`: downloads ~4 GB once and deletes it after extracting | 1.5 GPU-h (used 0.17 on a 1080 Ti) |
+| direction | the NA-RFM encoder direction | round 50 `collect_enc` + `fit_dir` (DualRFM). **Gate:** test AUC ≥ 0.75 and paired accuracy ≥ 0.70, otherwise it stops | 0.8 GPU-h (used 0.18) |
+| scenes | unsteered references + frozen masks/tiles for prompts51 train (until 31 eligible), select and test | round 51 sampler arithmetic + round 48 region pipeline, same prompts and seeds | 1.6 GPU-h (about 75 s per scene on a 1080 Ti, 56 scenes) |
+| thresholds | "subject preserved" / "background kept" thresholds | round 51 G1 rule: 1st/99th percentiles of the should-pass cases on the first 31 eligible train scenes. Also reports a softening-detection sanity check | 0.6 GPU-h |
 
 After that, smoke → select → test → confirm run exactly as in normal mode. In the test stage it runs explicit-target
 guidance itself (arm `explicit`), because round 51's stored F2 images aren't available.
 
-All outputs go to `$CAPSTONE/outputs/steer53_self/`; the rebuilt inputs are in `data/`. The total cap is 7.5 GPU-h.
+All outputs go to `$CAPSTONE/outputs/steer53_self/`; the rebuilt inputs are in `data/`. The total cap is 12.8 GPU-h
+on a 1080 Ti; expect two or three pod sessions, because each pod is limited to 6 hours.
 
 **How it relates to the report.** Sampling is deterministic, so the rebuilt scenes should be the same images round 51
 used. The direction and thresholds are retrained with the same rules, but they won't be bit-identical to round
@@ -197,7 +199,27 @@ tail -f ~/runs/r53.txt                 # progress (no metrics are printed, on pu
 kubectl delete pod r53                 # when "##### ALL DONE" appears; finished pods hold the GPU quota
 ```
 
-Each stage resumes where it stopped, so after the 6-hour pod limit or a crash, just launch it again. To run one stage
+Each stage resumes where it stopped, so after the 6-hour pod limit or a crash, just launch it again.
+
+### If the run stops early
+
+The last lines of the log tell you why:
+
+| log ends with | meaning | do |
+|---|---|---|
+| `##### ALL DONE` | finished | read `report/report.md` |
+| `STOPPED EARLY: a stage reached its GPU-hour cap` | budget cap (exit 3) | `git pull` (if the caps were raised) and relaunch the same command |
+| `STOPPED: the retrained direction failed the recognition gate` | direction gate (exit 4) | a finding; do not continue |
+| `DRIVER FAILED` | crash | send the traceback |
+| nothing new, pod gone | 6-hour pod limit | relaunch the same command |
+
+Relaunch with `>>` so the log is appended, not overwritten:
+
+```bash
+kubectl delete pod r53
+launch-scipy-ml.sh -W DSC180A_FA26_001 -g 1 -c 8 -m 32 -B -N r53 -- \
+  bash -c 'mkdir -p $HOME/runs; SELF=1 bash $HOME/zhw/run53.sh >> $HOME/runs/r53.txt 2>&1'
+``` To run one stage
 at a time, use `MODE=select bash run53.sh`, then `MODE=test`, then `MODE=confirm`.
 
 **Expected time.** It depends on the GPU. On an A30, roughly 15–25 s per steered sample:
@@ -206,7 +228,8 @@ at a time, use `MODE=select bash run53.sh`, then `MODE=test`, then `MODE=confirm
 - test: 66 samples
 - confirm: about 100 samples plus guided runs
 
-That is about 1.5–3 GPU-h in total. A 1080 Ti takes about twice as long. The ledger caps stop any overrun.
+On a 1080 Ti, measured: about 75 s per reference scene. Steered samples cost about as much again, so plan on 6–9 GPU-h
+for the main stages plus about 2 GPU-h for the self-contained inputs. The ledger caps stop any overrun.
 
 ---
 
@@ -276,9 +299,49 @@ The tests use a fake SD with a real DDIM schedule. They check that:
 | `narfm53/selfdata53.py` | self-contained mode: CamEdit pairs, direction, scenes, thresholds |
 | `narfm53/prompts53.py` | 24 fresh confirmation prompts + overlap check |
 | `narfm53/report53.py` | CPU report: tables, paired tests, figures |
+| `narfm53/analysis53.py` | CPU result figures: dose-response, outcome per arm, update-form comparison, image grid |
+| `narfm53/plot_inputs53.py` | CPU diagnostics of the self-contained inputs (CamEdit pairs, scenes, GPU budget, measurement tiles) |
 | `run53.sh` | pod launcher with prerequisite checks |
 | `tests/test_core53.py` | CPU tests |
 
+## Results (self-contained run, Nov 30, 2026; GTX 1080 Ti, 6.2 GPU-h)
+
+**Bounded negative.** Carried with TFG's update, the NA-RFM edit reaches the image, but as a change of background
+content, not as blur. A random direction of the same edit size does the same.
+
+| arm (test split, 11 scenes) | success | blur measurable | median background structure |
+|---|---|---|---|
+| learned direction, new rule (bg mask, s = 3) | 0/11 | 2/11 (r = 2.6, 1.8 px) | 0.67 |
+| matched random ×3, new rule | 0/33 | 0/33 | 0.62–0.65 |
+| learned direction, old rule | 0/11 | 11/11 (median r = 0.25 px) | 0.96 |
+| explicit-target guidance | 5/11 | 10/11 (median r = 2.6 px) | 0.89 |
+| post-processing | 11/11 | 11/11 (r = 3.0 px) | 1.00 |
+
+- **Inputs rebuilt.** CamEdit gave 321 pairs (round 48's numbers exactly). The direction reached test AUC 0.999 and
+  paired accuracy 1.00. Recomputed thresholds caught subject softening in 62/62 cases.
+- **Smoke.** The measured one-step carry-over matched the analytic values: 5 / 7 / 13 % (old rule) and 79 / 88 / 96 %
+  (new rule) at steps 34 / 39 / 44. The reference reproduced to mean |Δ| 0.29, within the 0.5 tolerance; fp16 runs
+  across pod sessions are not bit-identical.
+- **Select.** All eight learned configurations scored 0/10. As s grows, background structure falls (median 0.78 →
+  0.33) and blur becomes unmeasurable (5/10 → 10/10).
+- **Test.** Learned vs each matched random: 0–0 discordant, p = 1. The gate failed (learned 0/11), so the
+  fresh-scene confirmation was not run, as frozen.
+- **Visual check** (`analysis/fig_test_examples.png`). Learned and random edits redraw textures, swap objects and
+  change sign text. They do not defocus.
+
+Reading: the old rule hid the edit, carrying only about 0.25 px of blur. Carrying it in full shows the learned
+direction is not a blur intervention at these strengths. Its output is indistinguishable from a random direction of
+equal size. "Recognising blur ≠ producing it" holds even without the update-rule handicap.
+
 ## Deviations
 
-(None yet. Add dated entries here for any change after the first GPU run, including `FORCE_CONFIRM=1`.)
+- **Nov 30, 2026 (before any steering output).** The first self-contained run stopped at the scenes stage's 0.8
+  GPU-h cap after 38 of 56 scenes (1080 Ti: about 75 s per scene, about twice the estimate). The stage caps were
+  raised to the values above, and budget stops now exit with code 3 instead of printing `ALL DONE`. No arm, threshold
+  or decision rule changed; data and direction outputs are reused as they are.
+- **Nov 30, 2026 (after the run, reporting only).** `report53.py` crashed on a negative error bar: a Wilson
+  round-off at 0 successes. Fixed, and the report was rebuilt from the saved results on a laptop; no result changed.
+- **Caveat on selection (noted after the run).** The frozen rule picked bg, s = 3 on its median |r − 3|, which came
+  from 1 measurable scene out of 10. Every configuration had 0 successes, so a different pick (e.g. s = 1, 5
+  measurable) could not have passed the gate on the select evidence. A future rule should rank by measurable count
+  before |r − 3|.

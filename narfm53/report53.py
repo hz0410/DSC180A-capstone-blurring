@@ -72,7 +72,8 @@ def fig_select(cases, path):
             hi.append(rs[(3 * len(rs)) // 4])
             succ.append(K.summarize(cases, f"learned_{mask}_s{s:g}")["success"])
         if xs:
-            ax[0].errorbar(xs, med, yerr=[[m - l for m, l in zip(med, lo)], [h - m for m, h in zip(med, hi)]],
+            ax[0].errorbar(xs, med, yerr=[[max(m - l, 0.0) for m, l in zip(med, lo)],
+                                          [max(h - m, 0.0) for m, h in zip(med, hi)]],
                            marker=mk, capsize=3, label=f"mask {mask}")
             ax[1].plot(xs, succ, marker=mk, label=f"mask {mask}")
     ax[0].axhspan(K.T_BLUR - K.TOL, K.T_BLUR + K.TOL, color="0.85", label="on-target band")
@@ -100,7 +101,7 @@ def fig_arms(cases, arms, path, title):
         lo, hi = K.wilson(s["success"], s["n"])
         p = s["success"] / s["n"] if s["n"] else 0
         ax[0].bar(i, p, color="0.6")
-        ax[0].errorbar(i, p, yerr=[[p - lo], [hi - p]], color="k", capsize=4)
+        ax[0].errorbar(i, p, yerr=[[max(p - lo, 0.0)], [max(hi - p, 0.0)]], color="k", capsize=4)
         rs = [c["r"] for c in cases if c["arm"] == a and c["r"] == c["r"]]
         ax[1].scatter([i] * len(rs), rs, s=14, alpha=0.7)
     ax[1].axhspan(K.T_BLUR - K.TOL, K.T_BLUR + K.TOL, color="0.88")

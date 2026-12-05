@@ -1,0 +1,10 @@
+{
+ "gate": {
+  "run": false,
+  "learned_success": 0,
+  "best_random_success": 0,
+  "n": 11,
+  "rule": "learned >= 2/n or learned - best random >= 2"
+ },
+ "reason": "gate not passed; bounded negative"
+}

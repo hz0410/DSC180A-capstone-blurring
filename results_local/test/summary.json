@@ -1,0 +1,138 @@
+{
+ "selected": {
+  "mask": "bg",
+  "s": 3.0
+ },
+ "summary": {
+  "none": {
+   "n": 11,
+   "success": 0,
+   "on_target": 0,
+   "subject_ok": 11,
+   "bg_ok": 11,
+   "unmeasurable": 0,
+   "r_median": 0.0,
+   "abs_err_median": 3.0
+  },
+  "learned": {
+   "n": 11,
+   "success": 0,
+   "on_target": 2,
+   "subject_ok": 9,
+   "bg_ok": 0,
+   "unmeasurable": 9,
+   "r_median": 2.211660504303165,
+   "abs_err_median": 0.7883394956968348
+  },
+  "random777": {
+   "n": 11,
+   "success": 0,
+   "on_target": 0,
+   "subject_ok": 8,
+   "bg_ok": 0,
+   "unmeasurable": 11,
+   "r_median": null,
+   "abs_err_median": null
+  },
+  "random778": {
+   "n": 11,
+   "success": 0,
+   "on_target": 0,
+   "subject_ok": 8,
+   "bg_ok": 0,
+   "unmeasurable": 11,
+   "r_median": null,
+   "abs_err_median": null
+  },
+  "random779": {
+   "n": 11,
+   "success": 0,
+   "on_target": 0,
+   "subject_ok": 8,
+   "bg_ok": 0,
+   "unmeasurable": 11,
+   "r_median": null,
+   "abs_err_median": null
+  },
+  "learned_recompute": {
+   "n": 11,
+   "success": 0,
+   "on_target": 0,
+   "subject_ok": 10,
+   "bg_ok": 11,
+   "unmeasurable": 0,
+   "r_median": 0.25000000519046983,
+   "abs_err_median": 2.74999999480953
+  },
+  "post": {
+   "n": 11,
+   "success": 11,
+   "on_target": 11,
+   "subject_ok": 11,
+   "bg_ok": 11,
+   "unmeasurable": 0,
+   "r_median": 3.0344759692588203,
+   "abs_err_median": 0.03447596925882035
+  },
+  "explicit": {
+   "n": 11,
+   "success": 5,
+   "on_target": 8,
+   "subject_ok": 6,
+   "bg_ok": 9,
+   "unmeasurable": 1,
+   "r_median": 2.6042827554311345,
+   "abs_err_median": 0.3957172445688655
+  }
+ },
+ "paired": [
+  {
+   "a": "learned",
+   "b": "random777",
+   "n": 11,
+   "a_only": 0,
+   "b_only": 0,
+   "p_exact": 1.0
+  },
+  {
+   "a": "learned",
+   "b": "random778",
+   "n": 11,
+   "a_only": 0,
+   "b_only": 0,
+   "p_exact": 1.0
+  },
+  {
+   "a": "learned",
+   "b": "random779",
+   "n": 11,
+   "a_only": 0,
+   "b_only": 0,
+   "p_exact": 1.0
+  },
+  {
+   "a": "learned",
+   "b": "learned_recompute",
+   "n": 11,
+   "a_only": 0,
+   "b_only": 0,
+   "p_exact": 1.0
+  },
+  {
+   "a": "learned",
+   "b": "explicit",
+   "n": 11,
+   "a_only": 0,
+   "b_only": 5,
+   "p_exact": 0.0625
+  },
+  {
+   "a": "learned",
+   "b": "post",
+   "n": 11,
+   "a_only": 0,
+   "b_only": 11,
+   "p_exact": 0.0009765625
+  }
+ ]
+}

@@ -1,0 +1,325 @@
+{
+ "split": "train",
+ "scenes": {
+  "t01a": {
+   "prompt": "a red fox sitting on a rock, a canyon with layered red cliffs behind it, highly detailed background",
+   "noun": "fox",
+   "seed": 301,
+   "subj_area": 0.2854270935058594,
+   "bg_area": 0.27203369140625,
+   "n_tiles": 3,
+   "eligible": true,
+   "seconds": 76.35344362258911
+  },
+  "t01b": {
+   "prompt": "a red fox sitting on a rock, a canyon with layered red cliffs behind it, highly detailed background",
+   "noun": "fox",
+   "seed": 351,
+   "subj_area": 0.16035079956054688,
+   "bg_area": 0.5030136108398438,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 76.28699517250061
+  },
+  "t02a": {
+   "prompt": "a white rabbit on a stone step, a temple courtyard with lanterns behind it, highly detailed background",
+   "noun": "rabbit",
+   "seed": 302,
+   "subj_area": 0.03948974609375,
+   "bg_area": 0.6196022033691406,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 76.3363389968872
+  },
+  "t02b": {
+   "prompt": "a white rabbit on a stone step, a temple courtyard with lanterns behind it, highly detailed background",
+   "noun": "rabbit",
+   "seed": 352,
+   "subj_area": 0.00913238525390625,
+   "bg_area": 0.9304962158203125,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 76.30928587913513
+  },
+  "t03a": {
+   "prompt": "a green parrot on a perch, a tropical aquarium with fish tanks behind it, highly detailed background",
+   "noun": "parrot",
+   "seed": 303,
+   "subj_area": 0.061370849609375,
+   "bg_area": 0.697845458984375,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 76.29407238960266
+  },
+  "t03b": {
+   "prompt": "a green parrot on a perch, a tropical aquarium with fish tanks behind it, highly detailed background",
+   "noun": "parrot",
+   "seed": 353,
+   "subj_area": 0.24708938598632812,
+   "bg_area": 0.6882667541503906,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 76.35666131973267
+  },
+  "t04a": {
+   "prompt": "a tortoise on sand, desert dunes and dry shrubs behind it, highly detailed background",
+   "noun": "tortoise",
+   "seed": 304,
+   "subj_area": 0.17171478271484375,
+   "bg_area": 0.45783233642578125,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 76.32029366493225
+  },
+  "t04b": {
+   "prompt": "a tortoise on sand, desert dunes and dry shrubs behind it, highly detailed background",
+   "noun": "tortoise",
+   "seed": 354,
+   "subj_area": 0.14956283569335938,
+   "bg_area": 0.6632843017578125,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 76.30158162117004
+  },
+  "t05a": {
+   "prompt": "a mountain goat on a ledge, snowy peaks and glaciers behind it, highly detailed background",
+   "noun": "goat",
+   "seed": 305,
+   "subj_area": 0.042346954345703125,
+   "bg_area": 0.7222061157226562,
+   "n_tiles": 5,
+   "eligible": true,
+   "seconds": 77.0910382270813
+  },
+  "t05b": {
+   "prompt": "a mountain goat on a ledge, snowy peaks and glaciers behind it, highly detailed background",
+   "noun": "goat",
+   "seed": 355,
+   "subj_area": 0.09698104858398438,
+   "bg_area": 0.3184356689453125,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.20049023628235
+  },
+  "t06a": {
+   "prompt": "a deer standing in a clearing, autumn foliage in orange and red behind it, highly detailed background",
+   "noun": "deer",
+   "seed": 306,
+   "subj_area": 0.16655731201171875,
+   "bg_area": 0.5700187683105469,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.16716027259827
+  },
+  "t06b": {
+   "prompt": "a deer standing in a clearing, autumn foliage in orange and red behind it, highly detailed background",
+   "noun": "deer",
+   "seed": 356,
+   "subj_area": 0.08375167846679688,
+   "bg_area": 0.33499908447265625,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.20088195800781
+  },
+  "t07a": {
+   "prompt": "a penguin on an ice floe, an icy bay with icebergs behind it, highly detailed background",
+   "noun": "penguin",
+   "seed": 307,
+   "subj_area": 0.007175445556640625,
+   "bg_area": 0.8109779357910156,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.24877667427063
+  },
+  "t07b": {
+   "prompt": "a penguin on an ice floe, an icy bay with icebergs behind it, highly detailed background",
+   "noun": "penguin",
+   "seed": 357,
+   "subj_area": 0.01447296142578125,
+   "bg_area": 0.8760490417480469,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.24582767486572
+  },
+  "t08a": {
+   "prompt": "a tree frog on a leaf, a misty rainforest canopy behind it, highly detailed background",
+   "noun": "frog",
+   "seed": 308,
+   "subj_area": 0.093963623046875,
+   "bg_area": 0.5870742797851562,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.26473784446716
+  },
+  "t08b": {
+   "prompt": "a tree frog on a leaf, a misty rainforest canopy behind it, highly detailed background",
+   "noun": "frog",
+   "seed": 358,
+   "subj_area": 0.08395004272460938,
+   "bg_area": 0.2833709716796875,
+   "n_tiles": 0,
+   "eligible": true,
+   "seconds": 77.24673628807068
+  },
+  "t09a": {
+   "prompt": "a duck on a wooden dock, a marina with cranes and containers behind it, highly detailed background",
+   "noun": "duck",
+   "seed": 309,
+   "subj_area": 0.05031585693359375,
+   "bg_area": 0.7940216064453125,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.19076037406921
+  },
+  "t09b": {
+   "prompt": "a duck on a wooden dock, a marina with cranes and containers behind it, highly detailed background",
+   "noun": "duck",
+   "seed": 359,
+   "subj_area": 0.0,
+   "bg_area": 0.5696640014648438,
+   "n_tiles": 8,
+   "eligible": false,
+   "seconds": 77.26137518882751
+  },
+  "t10a": {
+   "prompt": "a squirrel on a railing, a botanical greenhouse full of ferns behind it, highly detailed background",
+   "noun": "squirrel",
+   "seed": 310,
+   "subj_area": 0.1275482177734375,
+   "bg_area": 0.48075103759765625,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.17717814445496
+  },
+  "t10b": {
+   "prompt": "a squirrel on a railing, a botanical greenhouse full of ferns behind it, highly detailed background",
+   "noun": "squirrel",
+   "seed": 360,
+   "subj_area": 0.19020462036132812,
+   "bg_area": 0.5965156555175781,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.18180561065674
+  },
+  "t11a": {
+   "prompt": "a hedgehog on moss, a cave entrance with hanging vines behind it, highly detailed background",
+   "noun": "hedgehog",
+   "seed": 311,
+   "subj_area": 0.24433517456054688,
+   "bg_area": 0.4065818786621094,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.19444847106934
+  },
+  "t11b": {
+   "prompt": "a hedgehog on moss, a cave entrance with hanging vines behind it, highly detailed background",
+   "noun": "hedgehog",
+   "seed": 361,
+   "subj_area": 0.31610107421875,
+   "bg_area": 0.21147918701171875,
+   "n_tiles": 7,
+   "eligible": true,
+   "seconds": 77.18063068389893
+  },
+  "t12a": {
+   "prompt": "a camel kneeling on gravel, a caravan of tents behind it, highly detailed background",
+   "noun": "camel",
+   "seed": 312,
+   "subj_area": 0.26773834228515625,
+   "bg_area": 0.4904670715332031,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.21416354179382
+  },
+  "t12b": {
+   "prompt": "a camel kneeling on gravel, a caravan of tents behind it, highly detailed background",
+   "noun": "camel",
+   "seed": 362,
+   "subj_area": 0.17613983154296875,
+   "bg_area": 0.60467529296875,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.19916343688965
+  },
+  "t13a": {
+   "prompt": "a raccoon on a trash can, an alley with graffiti murals behind it, highly detailed background",
+   "noun": "raccoon",
+   "seed": 313,
+   "subj_area": 0.24161529541015625,
+   "bg_area": 0.47762298583984375,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.2073814868927
+  },
+  "t13b": {
+   "prompt": "a raccoon on a trash can, an alley with graffiti murals behind it, highly detailed background",
+   "noun": "raccoon",
+   "seed": 363,
+   "subj_area": 0.09590530395507812,
+   "bg_area": 0.3070030212402344,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.23419761657715
+  },
+  "t14a": {
+   "prompt": "a bald eagle on a post, a waterfall over mossy cliffs behind it, highly detailed background",
+   "noun": "eagle",
+   "seed": 314,
+   "subj_area": 0.05718231201171875,
+   "bg_area": 0.8178749084472656,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.19575262069702
+  },
+  "t14b": {
+   "prompt": "a bald eagle on a post, a waterfall over mossy cliffs behind it, highly detailed background",
+   "noun": "eagle",
+   "seed": 364,
+   "subj_area": 0.1365966796875,
+   "bg_area": 0.67437744140625,
+   "n_tiles": 1,
+   "eligible": true,
+   "seconds": 77.29500198364258
+  },
+  "t15a": {
+   "prompt": "a lizard on a log, a rocky riverbed with rapids behind it, highly detailed background",
+   "noun": "lizard",
+   "seed": 315,
+   "subj_area": 0.07688522338867188,
+   "bg_area": 0.5718955993652344,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.22987961769104
+  },
+  "t15b": {
+   "prompt": "a lizard on a log, a rocky riverbed with rapids behind it, highly detailed background",
+   "noun": "lizard",
+   "seed": 365,
+   "subj_area": 0.00786590576171875,
+   "bg_area": 0.5218696594238281,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.18691945075989
+  },
+  "t16a": {
+   "prompt": "a swan on calm water, a palace with ornate columns behind it, highly detailed background",
+   "noun": "swan",
+   "seed": 316,
+   "subj_area": 0.07419204711914062,
+   "bg_area": 0.7285499572753906,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.2008044719696
+  },
+  "t16b": {
+   "prompt": "a swan on calm water, a palace with ornate columns behind it, highly detailed background",
+   "noun": "swan",
+   "seed": 366,
+   "subj_area": 0.005062103271484375,
+   "bg_area": 0.9872817993164062,
+   "n_tiles": 8,
+   "eligible": true,
+   "seconds": 77.23735642433167
+  }
+ }
+}

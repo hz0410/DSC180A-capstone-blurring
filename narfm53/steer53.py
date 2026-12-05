@@ -52,8 +52,14 @@ SELF = os.environ.get("SELF", "0") == "1"
 OUT = Path(os.environ.get("OUT53", N.P48L.parent / ("steer53_self" if SELF else "steer53")))
 DATA = OUT / "data"                                # self-contained inputs (SELF=1 only)
 N.OUT = OUT                                        # night50.Ledger writes <OUT>/ledger.json
-N.CAP = dict(smoke=0.2, select=1.2, test=1.2, confirm=1.5, data=1.5, direction=0.8, scenes=0.8, thresholds=0.3)
-N.CAP_TOTAL, N.RESERVE = (7.5 if SELF else 4.1), 0.0
+# GPU-hour caps per stage, sized for a GTX 1080 Ti (about 75 s per reference scene, 60-90 s per steered sample);
+# CAP_SCALE multiplies all of them (e.g. CAP_SCALE=0.5 on an A30). A stage that reaches its cap stops the run with
+# exit code 3 ("budget"); rerunning resumes, so raising a cap and relaunching continues where it stopped.
+_SCALE = float(os.environ.get("CAP_SCALE", "1"))
+N.CAP = {k: v * _SCALE for k, v in dict(smoke=0.3, select=2.5, test=2.5, confirm=3.0, data=1.5, direction=0.8,
+                                         scenes=1.6, thresholds=0.6).items()}
+N.CAP_TOTAL, N.RESERVE = (12.8 if SELF else 8.3) * _SCALE, 0.0
+BUDGET_EXIT, GATE_EXIT = 3, 4
 MODES = os.environ.get("MODE", ("data,direction,scenes,thresholds," if SELF else "")
                        + "smoke,select,test,confirm").split(",")
 LAYER = os.environ.get("LAYER", "enc")
@@ -411,7 +417,7 @@ def do_confirm(X, L):
         if sc is None:
             if L.left("confirm") <= 0:
                 log("confirm budget reached; stopping")
-                return
+                return "budget"
             y, _ = X.run(prompt, seed, K.Arm("none"), None)
             y = y.astype(np.float64)
             save(y, od / "final.png")
@@ -432,7 +438,7 @@ def do_confirm(X, L):
         al = torch.from_numpy(Mx.feather(R["subject"])[..., 0]).float().to(DEV)
         if not run_scene_arms(X, L, "confirm", store, "confirm", cid, prompt, seed, y, R, al, arms, od):
             log("confirm budget reached; stopping")
-            return
+            return "budget"
         tgt = T.target_of(np.ascontiguousarray(y.astype(np.uint8)), al)
         if not store.has(cid, "post"):
             t_u8 = tgt.permute(1, 2, 0).cpu().numpy()
@@ -440,7 +446,7 @@ def do_confirm(X, L):
             store.add(dict(split="confirm", case=cid, arm="post", **X.score(y, t_u8.astype(np.float64), R, al)))
         if not store.has(cid, "explicit"):
             if L.left("confirm") <= 0:
-                return
+                return "budget"
             t0 = time.time()
             g, _ = T.sample(sd, A, prompt, seed, (tgt / 255)[None], eta)
             g = g.astype(np.float64)
@@ -466,7 +472,7 @@ def self_inputs(X, L):
         L.tick()
         if not r["ok"]:
             log("STOP: the retrained direction fails the round-50 recognition gate (see data/direction/direction.json)")
-            return False
+            raise SystemExit(GATE_EXIT)
     if "scenes" in MODES:
         L.stage = "scenes"
         for split, stop in (("train", SD53.N_CALIB), ("select", None), ("test", None)):
@@ -491,22 +497,24 @@ def main():
     X = Ctx()
     log(f"capstone {CAP}; outputs {OUT}; layer {LAYER}; self-contained {SELF}; modes {MODES}")
     if SELF and not self_inputs(X, L):
-        return
+        log("STOPPED: a stage reached its GPU-hour cap; rerun to continue (see README, 'If the run stops early')")
+        raise SystemExit(BUDGET_EXIT)
     if "smoke" in MODES and not (OUT / "smoke.json").exists():
         L.stage = "smoke"
         smoke(X, L)
     if "select" in MODES and not (OUT / "select" / "selection.json").exists():
         L.stage = "select"
         if do_select(X, L) is None:
-            return
+            raise SystemExit(BUDGET_EXIT)
     if "test" in MODES and not (OUT / "test" / "gate.json").exists():
         L.stage = "test"
         if do_test(X, L) is None:
-            return
+            raise SystemExit(BUDGET_EXIT)
     if "confirm" in MODES and not (OUT / "confirm" / "summary.json").exists() \
             and not (OUT / "confirm" / "skipped.json").exists():
         L.stage = "confirm"
-        do_confirm(X, L)
+        if do_confirm(X, L) == "budget":
+            raise SystemExit(BUDGET_EXIT)
     L.tick()
     log(f"done; {L.total():.2f} GPU-h in total")
 
